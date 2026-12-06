@@ -1,7 +1,6 @@
 import { openBigPicture } from './big-picture.js';
 
 const picturesContainer = document.querySelector('.pictures');
-
 const pictureTemplate = document.querySelector('#picture')
   .content
   .querySelector('.picture');
@@ -12,13 +11,16 @@ const renderPhotos = (photoList) => {
   photoList.forEach((photo) => {
     const pictureElement = pictureTemplate.cloneNode(true);
 
-    pictureElement.querySelector('.picture__img').src = photo.url;
-    pictureElement.querySelector('.picture__img').alt = photo.description;
-    pictureElement.querySelector('.picture__likes').textContent = photo.likes;
-    pictureElement.querySelector('.picture__comments').textContent = photo.comments.length;
+    const image = pictureElement.querySelector('.picture__img');
 
-    pictureElement.addEventListener('click', (evt) => {
-      evt.preventDefault();
+    image.src = photo.url;
+    image.alt = photo.description;
+
+    pictureElement.querySelector('.picture__likes').textContent = photo.likes;
+    pictureElement.querySelector('.picture__comments').textContent =
+      photo.comments.length;
+
+    pictureElement.addEventListener('click', () => {
       openBigPicture(photo);
     });
 
