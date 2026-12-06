@@ -1,6 +1,7 @@
 const bigPicture = document.querySelector('.big-picture');
 const bigPictureImage = bigPicture.querySelector('.big-picture__img img');
 const likesCount = bigPicture.querySelector('.likes-count');
+const commentsCount = bigPicture.querySelector('.comments-count');
 const socialCaption = bigPicture.querySelector('.social__caption');
 const socialComments = bigPicture.querySelector('.social__comments');
 const commentCountBlock = bigPicture.querySelector('.social__comment-count');
@@ -12,10 +13,15 @@ const COMMENTS_PER_PORTION = 5;
 let currentComments = [];
 let shownCommentsCount = 0;
 
-const renderComments = (comments) => {
+const renderNextComments = () => {
+  const nextComments = currentComments.slice(
+    shownCommentsCount,
+    shownCommentsCount + COMMENTS_PER_PORTION
+  );
+
   const fragment = document.createDocumentFragment();
 
-  comments.forEach((comment) => {
+  nextComments.forEach((comment) => {
     const commentElement = document.createElement('li');
     commentElement.classList.add('social__comment');
 
@@ -35,35 +41,21 @@ const renderComments = (comments) => {
   });
 
   socialComments.append(fragment);
-};
-
-const updateCommentsCount = () => {
-  commentCountBlock.textContent =
-    `${shownCommentsCount} из ${currentComments.length} комментариев`;
-};
-
-const renderNextComments = () => {
-  const nextComments = currentComments.slice(
-    shownCommentsCount,
-    shownCommentsCount + COMMENTS_PER_PORTION
-  );
-
-  renderComments(nextComments);
 
   shownCommentsCount += nextComments.length;
 
-  updateCommentsCount();
+  commentCountBlock.firstChild.textContent =
+    `${shownCommentsCount} из `;
 
   if (shownCommentsCount >= currentComments.length) {
     commentsLoader.classList.add('hidden');
-  } else {
-    commentsLoader.classList.remove('hidden');
   }
 };
 
 const closeBigPicture = () => {
   bigPicture.classList.add('hidden');
   document.body.classList.remove('modal-open');
+
   document.removeEventListener('keydown', onDocumentKeydown);
 };
 
@@ -76,7 +68,9 @@ function onDocumentKeydown(evt) {
 const openBigPicture = (photo) => {
   bigPictureImage.src = photo.url;
   bigPictureImage.alt = photo.description;
+
   likesCount.textContent = photo.likes;
+  commentsCount.textContent = photo.comments.length;
   socialCaption.textContent = photo.description;
 
   currentComments = photo.comments;
@@ -97,7 +91,6 @@ const openBigPicture = (photo) => {
 };
 
 commentsLoader.addEventListener('click', renderNextComments);
-
 closeButton.addEventListener('click', closeBigPicture);
 
 export { openBigPicture };
