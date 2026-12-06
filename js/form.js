@@ -23,7 +23,6 @@ const SCALE_MIN = 25;
 const SCALE_MAX = 100;
 const MAX_HASHTAGS = 5;
 const MAX_COMMENT_LENGTH = 140;
-const MAX_COMMENTS_LENGTH = 20;
 
 const FILE_TYPES = ['jpg', 'jpeg', 'png', 'webp'];
 
@@ -260,12 +259,12 @@ const loadPreview = () => {
 fileInput.addEventListener('change', loadPreview);
 
 
-const openForm = () => {
+function openForm() {
   overlay.classList.remove('hidden');
   document.body.classList.add('modal-open');
 
   document.addEventListener('keydown', onDocumentKeydown);
-};
+}
 
 
 const resetEffects = () => {
@@ -350,11 +349,11 @@ function onDocumentKeydown(evt) {
 cancelButton.addEventListener('click', closeForm);
 
 
-const closeMessage = (message) => {
+function closeMessage(message) {
   if (message) {
     message.remove();
   }
-};
+}
 
 const showMessage = (type) => {
   const template = document.querySelector(`#${type}`);
@@ -398,7 +397,7 @@ const sendData = async (data) => {
 
     closeForm();
     showMessage('success');
-  } catch {
+  } catch (error) {
     showMessage('error');
   } finally {
     submitButton.disabled = false;
