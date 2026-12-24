@@ -1,3 +1,5 @@
+const COMMENTS_PER_PORTION = 5;
+
 const bigPicture = document.querySelector('.big-picture');
 const bigPictureImage = bigPicture.querySelector('.big-picture__img img');
 const likesCount = bigPicture.querySelector('.likes-count');
@@ -7,8 +9,6 @@ const socialComments = bigPicture.querySelector('.social__comments');
 const commentCountBlock = bigPicture.querySelector('.social__comment-count');
 const commentsLoader = bigPicture.querySelector('.comments-loader');
 const closeButton = bigPicture.querySelector('.big-picture__cancel');
-
-const COMMENTS_PER_PORTION = 5;
 
 let currentComments = [];
 let shownCommentsCount = 0;
@@ -28,7 +28,7 @@ const renderNextComments = () => {
     const avatar = document.createElement('img');
     avatar.classList.add('social__picture');
     avatar.src = comment.avatar;
-    avatar.alt = `Аватар ${comment.name}`;
+    avatar.alt = comment.name;
     avatar.width = 35;
     avatar.height = 35;
 
@@ -86,7 +86,6 @@ const openBigPicture = (photo) => {
   bigPicture.classList.remove('hidden');
   document.body.classList.add('modal-open');
 
-  document.removeEventListener('keydown', onDocumentKeydown);
   document.addEventListener('keydown', onDocumentKeydown);
 };
 

@@ -5,10 +5,10 @@ const pictureTemplate = document.querySelector('#picture')
   .content
   .querySelector('.picture');
 
-const renderPhotos = (photoList) => {
+const renderPhotos = (photos) => {
   const fragment = document.createDocumentFragment();
 
-  photoList.forEach((photo) => {
+  photos.forEach((photo) => {
     const pictureElement = pictureTemplate.cloneNode(true);
 
     const image = pictureElement.querySelector('.picture__img');
@@ -20,7 +20,8 @@ const renderPhotos = (photoList) => {
     pictureElement.querySelector('.picture__comments').textContent =
       photo.comments.length;
 
-    pictureElement.addEventListener('click', () => {
+    pictureElement.addEventListener('click', (evt) => {
+      evt.preventDefault();
       openBigPicture(photo);
     });
 

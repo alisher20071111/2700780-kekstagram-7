@@ -1,3 +1,53 @@
+import { sendPhoto } from './api.js';
+import { showMessage } from './messages.js';
+
+const SCALE_STEP = 25;
+const SCALE_MIN = 25;
+const SCALE_MAX = 100;
+const MAX_HASHTAG_COUNT = 5;
+const MAX_COMMENT_LENGTH = 140;
+const HASHTAG_PATTERN = /^#[\p{L}\p{N}]{1,19}$/u;
+
+const FILE_TYPES = ['jpg', 'jpeg', 'png', 'webp'];
+
+const EFFECTS = {
+  chrome: {
+    min: 0,
+    max: 1,
+    step: 0.1,
+    start: 1,
+    getFilter: (value) => `grayscale(${value})`
+  },
+  sepia: {
+    min: 0,
+    max: 1,
+    step: 0.1,
+    start: 1,
+    getFilter: (value) => `sepia(${value})`
+  },
+  marvin: {
+    min: 0,
+    max: 100,
+    step: 1,
+    start: 100,
+    getFilter: (value) => `invert(${value}%)`
+  },
+  phobos: {
+    min: 0,
+    max: 3,
+    step: 0.1,
+    start: 3,
+    getFilter: (value) => `blur(${value}px)`
+  },
+  heat: {
+    min: 1,
+    max: 3,
+    step: 0.1,
+    start: 3,
+    getFilter: (value) => `brightness(${value})`
+  }
+};
+
 const form = document.querySelector('.img-upload__form');
 const fileInput = document.querySelector('#upload-file');
 const overlay = document.querySelector('.img-upload__overlay');
@@ -16,15 +66,10 @@ const effectLevel = form.querySelector('.img-upload__effect-level');
 const sliderElement = form.querySelector('.effect-level__slider');
 const effectLevelValue = form.querySelector('.effect-level__value');
 
+const effectPreviews = form.querySelectorAll('.effects__preview');
+const initialPreviewSrc = previewImage.src;
+const initialEffectBackgrounds = Array.from(effectPreviews, (element) => element.style.backgroundImage);
 const submitButton = form.querySelector('.img-upload__submit');
-
-const SCALE_STEP = 25;
-const SCALE_MIN = 25;
-const SCALE_MAX = 100;
-const MAX_HASHTAGS = 5;
-const MAX_COMMENT_LENGTH = 140;
-
-const FILE_TYPES = ['jpg', 'jpeg', 'png', 'webp'];
 
 const pristine = new Pristine(form, {
   classTo: 'img-upload__field-wrapper',
@@ -35,15 +80,16 @@ const pristine = new Pristine(form, {
   errorTextClass: 'pristine-error'
 });
 
-
-let currentScale = 100;
+let currentScale = SCALE_MAX;
+let currentEffect = 'none';
+let uploadController = null;
+let previewUrl = null;
+let hashtagError = '';
 
 const updateScale = () => {
   scaleValue.value = `${currentScale}%`;
-  previewImage.style.transform = `scale(${currentScale / 100})`;
+  previewImage.style.transform = `scale(${currentScale / SCALE_MAX})`;
 };
-
-scaleValue.readOnly = true;
 
 scaleSmaller.addEventListener('click', () => {
   if (currentScale > SCALE_MIN) {
@@ -59,42 +105,36 @@ scaleBigger.addEventListener('click', () => {
   }
 });
 
+const getHashtagError = (value) => {
+  const hashtags = value.toLowerCase().match(/\S+/g) || [];
 
-const getHashtags = (value) =>
-  value.trim().split(/\s+/).filter(Boolean);
+  if (hashtags.length > MAX_HASHTAG_COUNT) {
+    return 'Нельзя указать больше пяти хэш-тегов';
+  }
 
-const isValidHashtag = (hashtag) =>
-  /^#[a-zа-яё0-9]{1,19}$/i.test(hashtag);
+  const uniqueHashtags = new Set();
 
-const hasValidHashtagCount = (value) =>
-  getHashtags(value).length <= MAX_HASHTAGS;
+  for (const hashtag of hashtags) {
+    if (!HASHTAG_PATTERN.test(hashtag)) {
+      return 'После # укажите от 1 до 19 букв или цифр';
+    }
 
-const hasValidHashtags = (value) =>
-  getHashtags(value).every(isValidHashtag);
+    if (uniqueHashtags.has(hashtag)) {
+      return 'Хэш-теги не должны повторяться';
+    }
 
-const hasNoDuplicates = (value) => {
-  const hashtags = getHashtags(value).map((tag) => tag.toLowerCase());
+    uniqueHashtags.add(hashtag);
+  }
 
-  return new Set(hashtags).size === hashtags.length;
+  return '';
 };
 
-pristine.addValidator(
-  hashtagsInput,
-  hasValidHashtagCount,
-  'Нельзя указать больше пяти хэш-тегов'
-);
+const validateHashtags = (value) => {
+  hashtagError = getHashtagError(value);
+  return !hashtagError;
+};
 
-pristine.addValidator(
-  hashtagsInput,
-  hasValidHashtags,
-  'Хэш-тег должен начинаться с # и содержать только буквы и цифры'
-);
-
-pristine.addValidator(
-  hashtagsInput,
-  hasNoDuplicates,
-  'Хэш-теги не должны повторяться'
-);
+pristine.addValidator(hashtagsInput, validateHashtags, () => hashtagError);
 
 pristine.addValidator(
   commentInput,
@@ -102,58 +142,10 @@ pristine.addValidator(
   'Комментарий не должен быть длиннее 140 символов'
 );
 
-
-const effects = {
-  none: {
-    min: 0,
-    max: 100,
-    step: 1,
-    start: 100,
-    filter: () => ''
-  },
-  chrome: {
-    min: 0,
-    max: 1,
-    step: 0.1,
-    start: 1,
-    filter: (value) => `grayscale(${value})`
-  },
-  sepia: {
-    min: 0,
-    max: 1,
-    step: 0.1,
-    start: 1,
-    filter: (value) => `sepia(${value})`
-  },
-  marvin: {
-    min: 0,
-    max: 100,
-    step: 1,
-    start: 100,
-    filter: (value) => `invert(${value}%)`
-  },
-  phobos: {
-    min: 0,
-    max: 3,
-    step: 0.1,
-    start: 3,
-    filter: (value) => `blur(${value}px)`
-  },
-  heat: {
-    min: 1,
-    max: 3,
-    step: 0.1,
-    start: 3,
-    filter: (value) => `brightness(${value})`
-  }
-};
-
-let currentEffect = 'none';
-
 const updateEffect = (value) => {
-  const effect = effects[currentEffect];
+  const effect = EFFECTS[currentEffect];
 
-  previewImage.style.filter = effect.filter(value);
+  previewImage.style.filter = effect.getFilter(value);
 
   effectLevelValue.value = value;
 };
@@ -165,15 +157,11 @@ const destroySlider = () => {
 };
 
 const createSlider = (effectName) => {
-  const effect = effects[effectName];
+  const effect = EFFECTS[effectName];
 
   destroySlider();
 
-  if (!window.noUiSlider) {
-    return;
-  }
-
-  window.noUiSlider.create(sliderElement, {
+  noUiSlider.create(sliderElement, {
     range: {
       min: effect.min,
       max: effect.max
@@ -212,93 +200,45 @@ effectsList.addEventListener('change', (evt) => {
   }
 });
 
-
-function openForm() {
-  overlay.classList.remove('hidden');
-  document.body.classList.add('modal-open');
-
-  document.addEventListener('keydown', onDocumentKeydown);
-}
-
-function closeMessage(message) {
-  if (message) {
-    message.remove();
-  }
-}
-
 function onDocumentKeydown(evt) {
-  if (evt.key !== 'Escape') {
+  if (evt.key !== 'Escape' || document.querySelector('body > .error')) {
     return;
   }
 
   const activeElement = document.activeElement;
-
-  if (
-    activeElement === hashtagsInput ||
-    activeElement === commentInput
-  ) {
-    return;
-  }
-
-  const message = document.querySelector('.success, .error');
-
-  if (message) {
-    closeMessage(message);
+  if (activeElement === hashtagsInput || activeElement === commentInput) {
     return;
   }
 
   evt.preventDefault();
-  closeForm();
+  form.reset();
 }
 
-const effectPreviews = form.querySelectorAll('.effects__preview');
-
-const initialPreviewSrc = previewImage.src;
-
-const initialEffectBackgrounds = Array.from(effectPreviews).map(
-  (element) => element.style.backgroundImage
-);
-
-let previewUrl = null;
-
-const resetEffects = () => {
-  currentEffect = 'none';
-
-  const originalEffect = form.querySelector('#effect-none');
-
-  if (originalEffect) {
-    originalEffect.checked = true;
-  }
-
-  previewImage.style.filter = '';
-  previewImage.className = 'effects__preview--none';
-
-  effectLevelValue.value = '';
-  effectLevel.classList.add('hidden');
-
-  destroySlider();
-
-  effectPreviews.forEach((element, index) => {
-    element.style.backgroundImage = initialEffectBackgrounds[index];
-  });
+const openForm = () => {
+  overlay.classList.remove('hidden');
+  document.body.classList.add('modal-open');
+  document.addEventListener('keydown', onDocumentKeydown);
+  cancelButton.focus();
 };
 
-function closeForm() {
-  form.reset();
+const onFormReset = () => {
+  if (uploadController) {
+    uploadController.abort();
+    uploadController = null;
+  }
 
+  submitButton.disabled = false;
+  document.removeEventListener('keydown', onDocumentKeydown);
   overlay.classList.add('hidden');
   document.body.classList.remove('modal-open');
 
-  fileInput.value = '';
-
-  currentScale = 100;
-  updateScale();
-
-  previewImage.src = initialPreviewSrc;
-  previewImage.style.filter = '';
+  currentScale = SCALE_MAX;
   previewImage.style.transform = '';
-
-  resetEffects();
+  previewImage.src = initialPreviewSrc;
+  changeEffect('none');
+  effectPreviews.forEach((element, index) => {
+    element.style.backgroundImage = initialEffectBackgrounds[index];
+  });
 
   pristine.reset();
 
@@ -306,12 +246,8 @@ function closeForm() {
     URL.revokeObjectURL(previewUrl);
     previewUrl = null;
   }
-
-  document.removeEventListener('keydown', onDocumentKeydown);
-}
-
-cancelButton.addEventListener('click', closeForm);
-
+  fileInput.focus();
+};
 
 const loadPreview = () => {
   const file = fileInput.files[0];
@@ -346,72 +282,42 @@ const loadPreview = () => {
   openForm();
 };
 
-fileInput.addEventListener('change', loadPreview);
+const onFormSubmit = async (evt) => {
+  evt.preventDefault();
 
-
-const showMessage = (type) => {
-  const template = document.querySelector(`#${type}`);
-
-  if (!template) {
+  if (uploadController || !pristine.validate()) {
     return;
   }
 
-  const message = template.content.firstElementChild.cloneNode(true);
-
-  document.body.append(message);
-
-  const inner = message.querySelector(`.${type}__inner`);
-  const button = message.querySelector(`.${type}__button`);
-
-  button.addEventListener('click', () => closeMessage(message));
-
-  message.addEventListener('click', (evt) => {
-    if (!inner.contains(evt.target)) {
-      closeMessage(message);
-    }
-  });
-};
-
-
-const sendData = async (data) => {
+  const controller = new AbortController();
+  uploadController = controller;
   submitButton.disabled = true;
 
   try {
-    const response = await fetch(
-      'https://29.javascript.htmlacademy.pro/kekstagram',
-      {
-        method: 'POST',
-        body: data
-      }
-    );
-
-    if (!response.ok) {
-      throw new Error('Ошибка отправки данных');
-    }
-
-    closeForm();
-    showMessage('success');
+    await sendPhoto(new FormData(form), controller.signal);
   } catch (error) {
-    showMessage('error');
+    if (!controller.signal.aborted) {
+      showMessage('error');
+    }
+    return;
   } finally {
-    submitButton.disabled = false;
+    if (uploadController === controller) {
+      uploadController = null;
+      submitButton.disabled = false;
+    }
+  }
+
+  if (!controller.signal.aborted) {
+    form.reset();
+    showMessage('success');
   }
 };
-form.addEventListener('submit', (evt) => {
-  evt.preventDefault();
-
-  if (!pristine.validate()) {
-    return;
-  }
-
-  sendData(new FormData(form));
-});
-
 
 const initForm = () => {
-  updateScale();
-  effectLevel.classList.add('hidden');
-  effectLevelValue.value = '';
+  fileInput.addEventListener('change', loadPreview);
+  form.addEventListener('reset', onFormReset);
+  form.addEventListener('submit', onFormSubmit);
+  changeEffect('none');
 };
 
 export { initForm };
