@@ -1,5 +1,6 @@
 import { sendPhoto } from './api.js';
 import { showMessage } from './messages.js';
+import { initPhotoPreview } from './photo-preview.js';
 
 const SCALE_STEP = 25;
 const SCALE_MIN = 25;
@@ -7,8 +8,6 @@ const SCALE_MAX = 100;
 const MAX_HASHTAG_COUNT = 5;
 const MAX_COMMENT_LENGTH = 140;
 const HASHTAG_PATTERN = /^#[\p{L}\p{N}]{1,19}$/u;
-
-const FILE_TYPES = ['jpg', 'jpeg', 'png', 'webp'];
 
 const EFFECTS = {
   chrome: {
@@ -66,9 +65,6 @@ const effectLevel = form.querySelector('.img-upload__effect-level');
 const sliderElement = form.querySelector('.effect-level__slider');
 const effectLevelValue = form.querySelector('.effect-level__value');
 
-const effectPreviews = form.querySelectorAll('.effects__preview');
-const initialPreviewSrc = previewImage.src;
-const initialEffectBackgrounds = Array.from(effectPreviews, (element) => element.style.backgroundImage);
 const submitButton = form.querySelector('.img-upload__submit');
 
 const pristine = new Pristine(form, {
@@ -83,7 +79,6 @@ const pristine = new Pristine(form, {
 let currentScale = SCALE_MAX;
 let currentEffect = 'none';
 let uploadController = null;
-let previewUrl = null;
 let hashtagError = '';
 
 const updateScale = () => {
@@ -234,52 +229,9 @@ const onFormReset = () => {
 
   currentScale = SCALE_MAX;
   previewImage.style.transform = '';
-  previewImage.src = initialPreviewSrc;
   changeEffect('none');
-  effectPreviews.forEach((element, index) => {
-    element.style.backgroundImage = initialEffectBackgrounds[index];
-  });
-
   pristine.reset();
-
-  if (previewUrl) {
-    URL.revokeObjectURL(previewUrl);
-    previewUrl = null;
-  }
   fileInput.focus();
-};
-
-const loadPreview = () => {
-  const file = fileInput.files[0];
-
-  if (!file) {
-    return;
-  }
-
-  const fileName = file.name.toLowerCase();
-  const fileExtension = fileName.split('.').pop();
-
-  if (!FILE_TYPES.includes(fileExtension)) {
-    fileInput.setCustomValidity('Выберите изображение JPG, PNG или WebP');
-    fileInput.reportValidity();
-    fileInput.setCustomValidity('');
-    fileInput.value = '';
-    return;
-  }
-
-  if (previewUrl) {
-    URL.revokeObjectURL(previewUrl);
-  }
-
-  previewUrl = URL.createObjectURL(file);
-
-  previewImage.src = previewUrl;
-
-  effectPreviews.forEach((element) => {
-    element.style.backgroundImage = `url("${previewUrl}")`;
-  });
-
-  openForm();
 };
 
 const onFormSubmit = async (evt) => {
@@ -314,7 +266,7 @@ const onFormSubmit = async (evt) => {
 };
 
 const initForm = () => {
-  fileInput.addEventListener('change', loadPreview);
+  initPhotoPreview(fileInput, previewImage, openForm);
   form.addEventListener('reset', onFormReset);
   form.addEventListener('submit', onFormSubmit);
   changeEffect('none');
