@@ -3,7 +3,8 @@ const COMMENTS_PER_PORTION = 5;
 const bigPicture = document.querySelector('.big-picture');
 const bigPictureImage = bigPicture.querySelector('.big-picture__img img');
 const likesCount = bigPicture.querySelector('.likes-count');
-const commentsCount = bigPicture.querySelector('.comments-count');
+const totalCountElement = bigPicture.querySelector('.social__comment-total-count');
+const shownCountElement = bigPicture.querySelector('.social__comment-shown-count');
 const socialCaption = bigPicture.querySelector('.social__caption');
 const socialComments = bigPicture.querySelector('.social__comments');
 const commentCountBlock = bigPicture.querySelector('.social__comment-count');
@@ -44,8 +45,7 @@ const renderNextComments = () => {
 
   shownCommentsCount += nextComments.length;
 
-  commentCountBlock.firstChild.textContent =
-    `${shownCommentsCount} из `;
+  shownCountElement.textContent = shownCommentsCount;
 
   if (shownCommentsCount >= currentComments.length) {
     commentsLoader.classList.add('hidden');
@@ -70,7 +70,7 @@ const openBigPicture = (photo) => {
   bigPictureImage.alt = photo.description;
 
   likesCount.textContent = photo.likes;
-  commentsCount.textContent = photo.comments.length;
+  totalCountElement.textContent = photo.comments.length;
   socialCaption.textContent = photo.description;
 
   currentComments = photo.comments;

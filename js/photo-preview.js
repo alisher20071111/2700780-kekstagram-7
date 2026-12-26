@@ -11,6 +11,25 @@ const showFileError = (input, message) => {
   input.setCustomValidity('');
 };
 
+const loadImage = (url) => new Promise((resolve, reject) => {
+  const image = new Image();
+
+  const onImageComplete = (evt) => {
+    image.removeEventListener('load', onImageComplete);
+    image.removeEventListener('error', onImageComplete);
+
+    if (evt.type === 'load') {
+      resolve();
+    } else {
+      reject(new Error('Не удалось загрузить изображение'));
+    }
+  };
+
+  image.addEventListener('load', onImageComplete);
+  image.addEventListener('error', onImageComplete);
+  image.src = url;
+});
+
 const initPhotoPreview = (fileInput, previewImage, onReady) => {
   const effectPreviews = fileInput.form.querySelectorAll('.effects__preview');
   const initialSource = previewImage.getAttribute('src');
@@ -44,10 +63,9 @@ const initPhotoPreview = (fileInput, previewImage, onReady) => {
 
     const url = URL.createObjectURL(file);
     previewUrl = url;
-    previewImage.src = url;
 
     try {
-      await previewImage.decode();
+      await loadImage(url);
     } catch (error) {
       if (previewUrl === url) {
         resetPreview();
@@ -60,6 +78,7 @@ const initPhotoPreview = (fileInput, previewImage, onReady) => {
       return;
     }
 
+    previewImage.src = url;
     effectPreviews.forEach((element) => {
       element.style.backgroundImage = `url("${url}")`;
     });

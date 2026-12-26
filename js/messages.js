@@ -2,6 +2,7 @@ const showLoadError = (retryLoad) => {
   const banner = document.createElement('div');
   const button = document.createElement('button');
 
+  banner.classList.add('data-error');
   banner.setAttribute('role', 'alert');
   banner.style.cssText = 'background: #922b32; color: white; text-align: center; padding: 16px;';
   banner.textContent = 'Не удалось загрузить фотографии. ';
@@ -25,14 +26,12 @@ const showMessage = (type) => {
   const button = message.querySelector(`.${type}__button`);
   const main = document.querySelector('main');
   const previousElement = document.activeElement;
-  const isModalOpen = document.body.classList.contains('modal-open');
 
   function closeMessage() {
     document.removeEventListener('keydown', onDocumentKeydown);
     message.removeEventListener('click', onMessageClick);
     message.remove();
     main.removeAttribute('inert');
-    document.body.classList.toggle('modal-open', isModalOpen);
     previousElement.focus();
   }
 
@@ -54,7 +53,6 @@ const showMessage = (type) => {
   message.setAttribute('aria-modal', 'true');
   message.setAttribute('aria-label', message.querySelector(`.${type}__title`).textContent);
   main.setAttribute('inert', '');
-  document.body.classList.add('modal-open');
   message.addEventListener('click', onMessageClick);
   document.addEventListener('keydown', onDocumentKeydown);
   document.body.append(message);
